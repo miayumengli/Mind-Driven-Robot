@@ -1,4 +1,4 @@
-// Created: 2026-03-23    Final version: 2026-03-23
+// Final version: 2026-03-23
 // Dates are Mia's local time (US Eastern), from the phase 1 chat history.
 // Saved as a file 2026-12-09 from a code snippet in the chat.
 /*

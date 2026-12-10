@@ -1,4 +1,4 @@
-# Created: 2026-03-20    Final version: 2026-03-20
+# Final version: 2026-03-20
 # Dates are Mia's local time (US Eastern), from the phase 1 chat history.
 # Default baud changed to 115200 on 2026-12-09.
 """
