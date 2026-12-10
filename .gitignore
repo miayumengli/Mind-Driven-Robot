@@ -3,3 +3,9 @@ Thumbs.db
 __pycache__/
 *.pyc
 build/
+recordings/
+*.csv
+*.pkl
+*.keras
+*.tflite
+eeg_focus_model_tf/

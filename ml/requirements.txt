@@ -1,0 +1,6 @@
+numpy
+pandas
+scikit-learn
+pyserial      # record_eeg.py
+flask         # eeg_dashboard.py
+tensorflow    # eeg_train_compare.py only

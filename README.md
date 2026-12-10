@@ -16,6 +16,7 @@ MindWave Mobile 2 ──Bluetooth Classic──▶ HC-05 ──UART 57600──�
 | [`arduino/mindwave_spike_ei/mindwave_spike_ei.ino`](arduino/mindwave_spike_ei/mindwave_spike_ei.ino) | Nano 33 BLE Sense Rev2 | Parses ThinkGear packets from the HC-05, detects blinks from raw EEG, broadcasts attention + blink count to the hub, and prints 13-column CSV over USB |
 | [`spike/spike_focus_driver.py`](spike/spike_focus_driver.py) | SPIKE Prime hub (Pybricks) | Focus Driver: reads the broadcast and drives a `DriveBase` |
 | [`arduino/hc05_at_setup/hc05_at_setup.ino`](arduino/hc05_at_setup/hc05_at_setup.ino) | Nano 33 BLE Sense Rev2 | One-time helper to configure the HC-05 to auto-connect to the MindWave |
+| [`ml/`](ml/) | PC (Python 3) | Recording, training and scoring for the 4-state focus classifier (see below) |
 
 ## Hardware
 
@@ -68,6 +69,55 @@ Wheel diameter 56 mm, axle track 112 mm. Change `WHEEL_DIAMETER` and `AXLE_TRACK
 
 CSV columns: `timestamp_ms, delta, theta, lo-alpha, hi-alpha, lo-beta, hi-beta, lo-gamma, mid-gamma, attention, meditation, signal, blink`.
 
+## Focus classifier (`ml/`)
+
+A model that scores each one-second EEG sample from 0 to 3:
+
+| Score | State | Filename prefix |
+|---|---|---|
+| 0 | Relaxed | `relaxed` |
+| 1 | Distracted | `distracted` |
+| 2 | Focused with distraction | `focuseddist` |
+| 3 | Fully focused | `focused` |
+
+Features are the eight EEG bands plus band ratios (theta/beta, alpha/beta, engagement index and others). Rows with poor signal (`signal > 0`) or strong blinks (`blink > 2`) are dropped before training and scoring. In phase 1, Gradient Boosting scored best at 72.7% test accuracy (SVM 71.2%, Logistic Regression 70.4%, Random Forest 69.2%, KNN 65.1%).
+
+The classifier was trained and tested offline. It does **not** drive the robot yet: the live loop uses the headset's own attention value.
+
+| Script | What it does |
+|---|---|
+| [`record_eeg.py`](ml/record_eeg.py) | Saves the Arduino's CSV stream to `recordings/<label>_<date>_<time>.csv` |
+| [`eeg_focus_scorer.py`](ml/eeg_focus_scorer.py) | Trains and compares five scikit-learn models, keeps the best, saves `eeg_focus_model.pkl` |
+| [`eeg_train_compare.py`](ml/eeg_train_compare.py) | Gradient Boosting vs a TensorFlow network; saves `eeg_focus_model.pkl`, `.keras` and a 22 KB `eeg_focus_model.tflite` for the Nano 33 |
+| [`eeg_predict.py`](ml/eeg_predict.py) | Scores a new recording with a saved `.pkl` model (batch, or row by row with `--live`) |
+| [`eeg_dashboard.py`](ml/eeg_dashboard.py) | Browser dashboard at http://localhost:5000 that replays a recording and shows the focus score live |
+
+### Workflow
+
+```bash
+pip install -r ml/requirements.txt
+
+# 1. Record labelled sessions (CSV mode on, Nano on COM8 here)
+python ml/record_eeg.py --port COM8 --label focused --duration 300
+python ml/record_eeg.py --port COM8 --label relaxed --duration 300
+python ml/record_eeg.py --port COM8 --label distracted --duration 300
+python ml/record_eeg.py --port COM8 --label focuseddist --duration 300
+
+# 2. Train (the label comes from the filename prefix)
+python ml/eeg_focus_scorer.py recordings        # scikit-learn only
+python ml/eeg_train_compare.py recordings       # adds TensorFlow + TFLite export
+
+# 3. Score a new session
+python ml/eeg_predict.py recordings/focused_20260321_120000.csv results.csv
+python ml/eeg_dashboard.py recordings/focused_20260321_120000.csv
+```
+
+Close the Arduino Serial Monitor before recording; only one program can hold the port. TensorFlow is needed only for `eeg_train_compare.py`.
+
+On Windows, run the training scripts with `python -X utf8 ...` (or set `PYTHONIOENCODING=utf-8`). They print arrow and box characters that the default Windows console encoding cannot show, and they stop with a `UnicodeEncodeError` otherwise.
+
+Recordings and trained models are git-ignored. Phase 1 used 11 recordings (1,153 rows) and had not been committed anywhere; they are on Mia's computer.
+
 ## Source
 
-These are the final versions from phase 1 (March 24, 2026). The full development history, including earlier sketches, the data-collection and model-training scripts, and the chat transcripts, is in the separate `test-eeg` history repo.
+These are the final versions from phase 1 (Arduino and robot code March 24, training March 27, 2026). The earlier EDF/MNE preprocessing path and the first two-class pipeline were dropped during phase 1 and are not included. The full development history, including earlier sketches, the data-collection and model-training scripts, and the chat transcripts, is in the separate `test-eeg` history repo.
