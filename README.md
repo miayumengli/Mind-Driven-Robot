@@ -17,6 +17,7 @@ MindWave Mobile 2 ──Bluetooth Classic──▶ HC-05 ──UART 57600──�
 | [`spike/spike_focus_driver.py`](spike/spike_focus_driver.py) | SPIKE Prime hub (Pybricks) | Mar 21 | Mar 23 | Focus Driver: reads the broadcast and drives a `DriveBase` |
 | [`arduino/hc05_at_setup/hc05_at_setup.ino`](arduino/hc05_at_setup/hc05_at_setup.ino) | Nano 33 BLE Sense Rev2 | Mar 23 | Mar 23 | One-time helper to configure the HC-05 to auto-connect to the MindWave |
 | [`ml/`](ml/) | PC (Python 3) | Mar 20 | Mar 27 | Recording, training and scoring for the 4-state focus classifier (see below) |
+| [`project-intro.html`](project-intro.html) | Any browser | | | Project introduction slides (17 slides; arrow keys to move, F for full screen). Images are in `project-intro_media/` |
 
 ## Hardware
 

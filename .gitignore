@@ -9,3 +9,7 @@ recordings/
 *.keras
 *.tflite
 eeg_focus_model_tf/
+
+# Original slide files: they still contain personal details removed from project-intro.html
+project-intro.pptx
+project-intro.pdf
