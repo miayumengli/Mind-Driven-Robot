@@ -123,4 +123,4 @@ Recordings and trained models are git-ignored. Phase 1 used 11 recordings (1,153
 
 ## Source
 
-These are the final versions from phase 1 (Arduino and robot code March 23, training March 27, 2026). Dates in this README and in each file's header are Mia's local time (US Eastern); the history repo's commit times are UTC, so some of them fall a day later. The earlier EDF/MNE preprocessing path and the first two-class pipeline were dropped during phase 1 and are not included. The full development history, including earlier sketches, the data-collection and model-training scripts, and the chat transcripts, is in the separate `test-eeg` history repo.
+These are the final versions from phase 1 (Arduino and robot code March 23, training March 27, 2026). The earlier EDF/MNE preprocessing path and the first two-class pipeline were dropped during phase 1 and are not included. The full development history, including earlier sketches, the data-collection and model-training scripts, and the chat transcripts, is in a separate repo.
