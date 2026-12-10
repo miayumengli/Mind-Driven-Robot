@@ -11,13 +11,13 @@ MindWave Mobile 2 ──Bluetooth Classic──▶ HC-05 ──UART 57600──�
 
 ## Files
 
-| Path | Runs on | Created | Final version | What it does |
-|---|---|---|---|---|
-| [`arduino/mindwave_spike_ei/mindwave_spike_ei.ino`](arduino/mindwave_spike_ei/mindwave_spike_ei.ino) | Nano 33 BLE Sense Rev2 | Mar 20 | Mar 23 | Parses ThinkGear packets from the HC-05, detects blinks from raw EEG, broadcasts attention + blink count to the hub, and prints 13-column CSV over USB |
-| [`spike/spike_focus_driver.py`](spike/spike_focus_driver.py) | SPIKE Prime hub (Pybricks) | Mar 21 | Mar 23 | Focus Driver: reads the broadcast and drives a `DriveBase` |
-| [`arduino/hc05_at_setup/hc05_at_setup.ino`](arduino/hc05_at_setup/hc05_at_setup.ino) | Nano 33 BLE Sense Rev2 | Mar 23 | Mar 23 | One-time helper to configure the HC-05 to auto-connect to the MindWave |
-| [`ml/`](ml/) | PC (Python 3) | Mar 20 | Mar 27 | Recording, training and scoring for the 4-state focus classifier (see below) |
-| [`project-intro.html`](project-intro.html) | Any browser | | | Project introduction slides (17 slides; arrow keys to move, F for full screen). Images are in `project-intro_media/` |
+| Path | Runs on | Final version | What it does |
+|---|---|---|---|
+| [`arduino/mindwave_spike_ei/mindwave_spike_ei.ino`](arduino/mindwave_spike_ei/mindwave_spike_ei.ino) | Nano 33 BLE Sense Rev2 | Mar 23 | Parses ThinkGear packets from the HC-05, detects blinks from raw EEG, broadcasts attention + blink count to the hub, and prints 13-column CSV over USB |
+| [`spike/spike_focus_driver.py`](spike/spike_focus_driver.py) | SPIKE Prime hub (Pybricks) | Mar 23 | Focus Driver: reads the broadcast and drives a `DriveBase` |
+| [`arduino/hc05_at_setup/hc05_at_setup.ino`](arduino/hc05_at_setup/hc05_at_setup.ino) | Nano 33 BLE Sense Rev2 | Mar 23 | One-time helper to configure the HC-05 to auto-connect to the MindWave |
+| [`ml/`](ml/) | PC (Python 3) | Mar 27 | Recording, training and scoring for the 4-state focus classifier (see below) |
+| [`project-intro.html`](project-intro.html) | Any browser | — | Project introduction slides (17 slides; arrow keys to move, F for full screen). Images are in `project-intro_media/` |
 
 ## Hardware
 
@@ -87,13 +87,13 @@ Features are built from the eight EEG bands: raw, log and relative band powers, 
 
 The classifier was trained and tested offline. It does **not** drive the robot yet: the live loop uses the headset's own attention value. The TFLite model was exported but never run on the Nano. It expects the engineered features above, and the rolling and per-session ones need past samples, so running it live needs either that feature code on the Nano or a PC bridge that computes the features.
 
-| Script | Created | Final version | What it does |
-|---|---|---|---|
-| [`record_eeg.py`](ml/record_eeg.py) | Mar 20 | Mar 20 | Saves the Arduino's CSV stream to `recordings/<label>_<date>_<time>.csv` |
-| [`eeg_focus_scorer.py`](ml/eeg_focus_scorer.py) | Mar 22 | Mar 22 | Trains and compares five scikit-learn models, keeps the best, saves `eeg_focus_model.pkl` |
-| [`eeg_train_compare.py`](ml/eeg_train_compare.py) | Mar 27 | Mar 27 | Gradient Boosting vs a TensorFlow network; saves `eeg_focus_model.pkl`, a `.keras` model, and a 22 KB `eeg_focus_model.tflite` plus its scaler, meant for the Nano 33 |
-| [`eeg_predict.py`](ml/eeg_predict.py) | Mar 22 | Mar 22 | Scores a new recording with a saved `.pkl` model (batch, or row by row with `--live`) |
-| [`eeg_dashboard.py`](ml/eeg_dashboard.py) | Mar 22 | Mar 22 | Browser dashboard at http://localhost:5000 that replays a recording and shows the focus score live |
+| Script | Final version | What it does |
+|---|---|---|
+| [`record_eeg.py`](ml/record_eeg.py) | Mar 20 | Saves the Arduino's CSV stream to `recordings/<label>_<date>_<time>.csv` |
+| [`eeg_focus_scorer.py`](ml/eeg_focus_scorer.py) | Mar 22 | Trains and compares five scikit-learn models, keeps the best, saves `eeg_focus_model.pkl` |
+| [`eeg_train_compare.py`](ml/eeg_train_compare.py) | Mar 27 | Gradient Boosting vs a TensorFlow network; saves `eeg_focus_model.pkl`, a `.keras` model, and a 22 KB `eeg_focus_model.tflite` plus its scaler, meant for the Nano 33 |
+| [`eeg_predict.py`](ml/eeg_predict.py) | Mar 22 | Scores a new recording with a saved `.pkl` model (batch, or row by row with `--live`) |
+| [`eeg_dashboard.py`](ml/eeg_dashboard.py) | Mar 22 | Browser dashboard at http://localhost:5000 that replays a recording and shows the focus score live |
 
 ### Workflow
 
