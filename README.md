@@ -13,10 +13,10 @@ MindWave Mobile 2 ──Bluetooth Classic──▶ HC-05 ──UART 57600──�
 
 | Path | Runs on | Created | Final version | What it does |
 |---|---|---|---|---|
-| [`arduino/mindwave_spike_ei/mindwave_spike_ei.ino`](arduino/mindwave_spike_ei/mindwave_spike_ei.ino) | Mar 20 | Mar 23 | Nano 33 BLE Sense Rev2 | Parses ThinkGear packets from the HC-05, detects blinks from raw EEG, broadcasts attention + blink count to the hub, and prints 13-column CSV over USB |
-| [`spike/spike_focus_driver.py`](spike/spike_focus_driver.py) | Mar 21 | Mar 23 | SPIKE Prime hub (Pybricks) | Focus Driver: reads the broadcast and drives a `DriveBase` |
-| [`arduino/hc05_at_setup/hc05_at_setup.ino`](arduino/hc05_at_setup/hc05_at_setup.ino) | Mar 23 | Mar 23 | Nano 33 BLE Sense Rev2 | One-time helper to configure the HC-05 to auto-connect to the MindWave |
-| [`ml/`](ml/) | Mar 20 | Mar 27 | PC (Python 3) | Recording, training and scoring for the 4-state focus classifier (see below) |
+| [`arduino/mindwave_spike_ei/mindwave_spike_ei.ino`](arduino/mindwave_spike_ei/mindwave_spike_ei.ino) | Nano 33 BLE Sense Rev2 | Mar 20 | Mar 23 | Parses ThinkGear packets from the HC-05, detects blinks from raw EEG, broadcasts attention + blink count to the hub, and prints 13-column CSV over USB |
+| [`spike/spike_focus_driver.py`](spike/spike_focus_driver.py) | SPIKE Prime hub (Pybricks) | Mar 21 | Mar 23 | Focus Driver: reads the broadcast and drives a `DriveBase` |
+| [`arduino/hc05_at_setup/hc05_at_setup.ino`](arduino/hc05_at_setup/hc05_at_setup.ino) | Nano 33 BLE Sense Rev2 | Mar 23 | Mar 23 | One-time helper to configure the HC-05 to auto-connect to the MindWave |
+| [`ml/`](ml/) | PC (Python 3) | Mar 20 | Mar 27 | Recording, training and scoring for the 4-state focus classifier (see below) |
 
 ## Hardware
 
