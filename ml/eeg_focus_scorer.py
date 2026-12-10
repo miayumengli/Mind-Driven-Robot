@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Created: 2026-03-22    Final version: 2026-03-22
+# Dates are Mia's local time (US Eastern), from the phase 1 chat history.
 """
 eeg_focus_scorer.py
 -------------------

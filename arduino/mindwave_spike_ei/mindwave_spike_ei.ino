@@ -1,3 +1,6 @@
+// Created: 2026-03-20    Final version: 2026-03-23
+// Dates are Mia's local time (US Eastern), from the phase 1 chat history.
+// HC-05 wiring comment changed from 3.3V to 5V on 2026-12-09.
 /*
  * ═══════════════════════════════════════════════════════════════════
  * MindWave Mobile 2 → HC-05 → Arduino Nano 33 BLE Sense Rev2
