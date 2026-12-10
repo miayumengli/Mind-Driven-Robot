@@ -34,6 +34,8 @@ MindWave Mobile 2 ──Bluetooth Classic──▶ HC-05 ──UART 57600──�
 | TX | D0 (RX1) |
 | RX | D1 (TX1), optional |
 
+The Nano 33's pins are 3.3V only. The common HC-05 breakout board has its own regulator and sends 3.3V on TX even when powered from 5V; if yours sends 5V, add a voltage divider on HC-05 TX → D0. The Nano's 5V pin carries power only while the Nano is on USB. If it measures 0V, check that the board's VUSB solder jumper is closed.
+
 ### SPIKE Prime
 
 | Port | Motor |
@@ -80,15 +82,15 @@ A model that scores each one-second EEG sample from 0 to 3:
 | 2 | Focused with distraction | `focuseddist` |
 | 3 | Fully focused | `focused` |
 
-Features are the eight EEG bands plus band ratios (theta/beta, alpha/beta, engagement index and others). Rows with poor signal (`signal > 0`) or strong blinks (`blink > 2`) are dropped before training and scoring. In phase 1, Gradient Boosting scored best at 72.7% test accuracy (SVM 71.2%, Logistic Regression 70.4%, Random Forest 69.2%, KNN 65.1%).
+Features are built from the eight EEG bands: raw, log and relative band powers, band ratios (theta/beta, alpha/beta, engagement index and others), 3-second rolling means and spreads of those ratios, and attention and meditation z-scores within each session. The headset's raw attention and meditation values are not used as features. Rows with poor signal (`signal > 0`) or strong blinks (`blink > 2`) are dropped before training and scoring. In phase 1, Gradient Boosting scored best at 72.7% test accuracy (SVM 71.2%, Logistic Regression 70.4%, Random Forest 69.2%, KNN 65.1%).
 
-The classifier was trained and tested offline. It does **not** drive the robot yet: the live loop uses the headset's own attention value.
+The classifier was trained and tested offline. It does **not** drive the robot yet: the live loop uses the headset's own attention value. The TFLite model was exported but never run on the Nano. It expects the engineered features above, and the rolling and per-session ones need past samples, so running it live needs either that feature code on the Nano or a PC bridge that computes the features.
 
 | Script | What it does |
 |---|---|
 | [`record_eeg.py`](ml/record_eeg.py) | Saves the Arduino's CSV stream to `recordings/<label>_<date>_<time>.csv` |
 | [`eeg_focus_scorer.py`](ml/eeg_focus_scorer.py) | Trains and compares five scikit-learn models, keeps the best, saves `eeg_focus_model.pkl` |
-| [`eeg_train_compare.py`](ml/eeg_train_compare.py) | Gradient Boosting vs a TensorFlow network; saves `eeg_focus_model.pkl`, `.keras` and a 22 KB `eeg_focus_model.tflite` for the Nano 33 |
+| [`eeg_train_compare.py`](ml/eeg_train_compare.py) | Gradient Boosting vs a TensorFlow network; saves `eeg_focus_model.pkl`, a `.keras` model, and a 22 KB `eeg_focus_model.tflite` plus its scaler, meant for the Nano 33 |
 | [`eeg_predict.py`](ml/eeg_predict.py) | Scores a new recording with a saved `.pkl` model (batch, or row by row with `--live`) |
 | [`eeg_dashboard.py`](ml/eeg_dashboard.py) | Browser dashboard at http://localhost:5000 that replays a recording and shows the focus score live |
 
@@ -116,7 +118,7 @@ Close the Arduino Serial Monitor before recording; only one program can hold the
 
 On Windows, run the training scripts with `python -X utf8 ...` (or set `PYTHONIOENCODING=utf-8`). They print arrow and box characters that the default Windows console encoding cannot show, and they stop with a `UnicodeEncodeError` otherwise.
 
-Recordings and trained models are git-ignored. Phase 1 used 11 recordings (1,153 rows) and had not been committed anywhere; they are on Mia's computer.
+Recordings and trained models are git-ignored. Phase 1 used 11 recordings (1,153 rows, 848 after cleaning). They were never committed to a repo and should still be on Mia's computer.
 
 ## Source
 
