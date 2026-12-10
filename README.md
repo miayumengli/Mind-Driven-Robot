@@ -18,6 +18,7 @@ MindWave Mobile 2 ──Bluetooth Classic──▶ HC-05 ──UART 57600──�
 | [`arduino/hc05_at_setup/hc05_at_setup.ino`](arduino/hc05_at_setup/hc05_at_setup.ino) | Nano 33 BLE Sense Rev2 | Mar 23 | One-time helper to configure the HC-05 to auto-connect to the MindWave |
 | [`ml/`](ml/) | PC (Python 3) | Mar 27 | Recording, training and scoring for the 4-state focus classifier (see below) |
 | [`project-intro.html`](project-intro.html) | Any browser | Apr 4 | Project introduction slides (17 slides; arrow keys to move, F for full screen). Images are in `project-intro_media/` |
+| [`project-intro-slides.pdf`](project-intro-slides.pdf) | Any PDF viewer | Apr 4 | The same 17 slides as a PDF (opens directly on GitHub; the robot animation on slide 14 is a still image) |
 
 ## Hardware
 
