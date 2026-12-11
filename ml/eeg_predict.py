@@ -205,7 +205,7 @@ def predict_batch(csv_path: str, output_path: str, model_path: str):
     print(f"\n  Mean focus score : {mean_score:.2f} / 3.0")
     print(f"  Interpretation   : ", end="")
     if mean_score >= 2.5:
-        print("Strong focus ")
+        print("Strong focus")
     elif mean_score >= 1.8:
         print("Moderate focus with some distraction")
     elif mean_score >= 1.0:

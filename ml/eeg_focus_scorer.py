@@ -33,6 +33,7 @@ from sklearn.model_selection import (StratifiedKFold, cross_val_score,
                                      train_test_split, GridSearchCV)
 from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
 from sklearn.svm import SVC
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.linear_model import LogisticRegression
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.metrics import (classification_report, confusion_matrix,
@@ -268,8 +269,13 @@ def compare_models(X_train, y_train):
                                    random_state=RANDOM_STATE),
         "Gradient Boosting":   GradientBoostingClassifier(n_estimators=150,
                                    random_state=RANDOM_STATE),
-        "SVM (RBF)":           SVC(kernel="rbf", probability=True,
-                                   random_state=RANDOM_STATE),
+        # SVC has no predict_proba of its own, and eeg_predict.py and the
+        # dashboard both need one. SVC(probability=True) used to supply it but
+        # is deprecated in scikit-learn 1.9 and goes away in 1.11.
+        "SVM (RBF)":           CalibratedClassifierCV(
+                                   SVC(kernel="rbf",
+                                       random_state=RANDOM_STATE),
+                                   ensemble=False),
         "Logistic Regression": LogisticRegression(max_iter=1000,
                                    random_state=RANDOM_STATE),
         "K-Nearest Neighbors": KNeighborsClassifier(n_neighbors=7),
