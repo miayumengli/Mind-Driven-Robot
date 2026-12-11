@@ -1,20 +1,18 @@
 #!/usr/bin/env python3
-# Final version: 2026-03-22
-# Dates are Mia's local time (US Eastern), from the phase 1 chat history.
 """
 eeg_predict.py
 --------------
 Load a trained focus model and score new EEG recordings.
 
-Outputs a focus score 0–3 for every row:
+Outputs a focus score 0-3 for every row:
     0 = relaxed
     1 = distracted
     2 = focused with distraction
     3 = fully focused
 
 Two modes:
-  BATCH   — score a whole CSV file, save results to output CSV
-  LIVE    — simulate real-time scoring row-by-row (or use with
+  BATCH   - score a whole CSV file, save results to output CSV
+  LIVE    - simulate real-time scoring row-by-row (or use with
             a script that streams live data)
 
 Usage:
@@ -29,15 +27,13 @@ import os
 import time
 import argparse
 import pickle
-import warnings
 import numpy as np
 import pandas as pd
 
-warnings.filterwarnings("ignore")
 
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
 #  CONFIG
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
 
 MODEL_PATH   = "eeg_focus_model.pkl"   # path to saved .pkl model
 BLINK_MAX    = 2                        # drop rows with blink > this
@@ -52,10 +48,10 @@ SCORE_LABELS = {
 }
 
 SCORE_BARS = {
-    0: "░░░░░░░░░░",
-    1: "███░░░░░░░",
-    2: "██████░░░░",
-    3: "██████████",
+    0: "..........",
+    1: "###.......",
+    2: "######....",
+    3: "##########",
 }
 
 SCORE_COLORS = {   # ANSI terminal colors
@@ -66,12 +62,12 @@ SCORE_COLORS = {   # ANSI terminal colors
 }
 RESET = "\033[0m"
 
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
 
 
-# ══════════════════════════════════════════════
+# ------------------------------------------------------------
 #  FEATURE ENGINEERING  (must match training)
-# ══════════════════════════════════════════════
+# ------------------------------------------------------------
 
 DROP_COLS = {"timestamp_ms", "signal", "blink", "label", "score",
              "source_file", "attention", "meditation"}
@@ -137,9 +133,9 @@ def clean(df: pd.DataFrame) -> pd.DataFrame:
     return df.reset_index(drop=True)
 
 
-# ══════════════════════════════════════════════
+# ------------------------------------------------------------
 #  LOAD MODEL
-# ══════════════════════════════════════════════
+# ------------------------------------------------------------
 
 def load_model(model_path: str):
     if not os.path.exists(model_path):
@@ -149,7 +145,7 @@ def load_model(model_path: str):
         )
     with open(model_path, "rb") as f:
         bundle = pickle.load(f)
-    print(f"  ✓ Model loaded: {model_path}")
+    print(f"  Model loaded: {model_path}")
     return bundle["pipeline"], bundle["feature_cols"]
 
 
@@ -165,13 +161,13 @@ def prepare_X(df: pd.DataFrame, feature_cols: list) -> np.ndarray:
     return X
 
 
-# ══════════════════════════════════════════════
+# ------------------------------------------------------------
 #  BATCH MODE
-# ══════════════════════════════════════════════
+# ------------------------------------------------------------
 
 def predict_batch(csv_path: str, output_path: str, model_path: str):
     print(f"\n{'='*60}")
-    print(f"  EEG Focus Scorer — Batch Prediction")
+    print(f"  EEG Focus Scorer - Batch Prediction")
     print(f"{'='*60}\n")
 
     pipeline, feature_cols = load_model(model_path)
@@ -195,13 +191,13 @@ def predict_batch(csv_path: str, output_path: str, model_path: str):
     for i, lbl in SCORE_LABELS.items():
         df[f"prob_{lbl}"] = probs[:, i]
 
-    # ── Summary ─────────────────────────────────
-    print(f"\n  ── Score Distribution ──────────────────────")
+    # Summary
+    print(f"\n  -- Score Distribution ------------------------------------------------------------")
     counts = pd.Series(scores).value_counts().sort_index()
     for score, count in counts.items():
         label = SCORE_LABELS[score]
         pct   = count / len(scores) * 100
-        bar   = "█" * int(pct / 5)
+        bar   = "#" * int(pct / 5)
         print(f"  [{score}] {label:<22} {count:>4} rows  "
               f"({pct:5.1f}%)  {bar}")
 
@@ -209,7 +205,7 @@ def predict_batch(csv_path: str, output_path: str, model_path: str):
     print(f"\n  Mean focus score : {mean_score:.2f} / 3.0")
     print(f"  Interpretation   : ", end="")
     if mean_score >= 2.5:
-        print("Strong focus 🎯")
+        print("Strong focus ")
     elif mean_score >= 1.8:
         print("Moderate focus with some distraction")
     elif mean_score >= 1.0:
@@ -217,7 +213,7 @@ def predict_batch(csv_path: str, output_path: str, model_path: str):
     else:
         print("Relaxed / low engagement")
 
-    # ── Save ────────────────────────────────────
+    # Save
     # Merge predictions back to original rows by index
     df_out = df_raw.copy()
     df_out["focus_score"] = np.nan
@@ -233,9 +229,9 @@ def predict_batch(csv_path: str, output_path: str, model_path: str):
     return df
 
 
-# ══════════════════════════════════════════════
+# ------------------------------------------------------------
 #  LIVE / STREAMING MODE
-# ══════════════════════════════════════════════
+# ------------------------------------------------------------
 
 def predict_live(csv_path: str, model_path: str, delay: float = 1.0):
     """
@@ -244,7 +240,7 @@ def predict_live(csv_path: str, model_path: str, delay: float = 1.0):
     from your headset SDK.
     """
     print(f"\n{'='*60}")
-    print(f"  EEG Focus Scorer — Live Simulation")
+    print(f"  EEG Focus Scorer - Live Simulation")
     print(f"  (Press Ctrl+C to stop)")
     print(f"{'='*60}\n")
 
@@ -285,8 +281,8 @@ def predict_live(csv_path: str, model_path: str, delay: float = 1.0):
         # Rolling average every 10 rows
         if len(score_history) % 10 == 0:
             avg = np.mean(score_history[-10:])
-            print(f"\n  ── 10-row rolling average: {avg:.2f}/3.0 "
-                  f"({'focused' if avg >= 2 else 'not focused'}) ──\n")
+            print(f"\n  -- 10-row rolling average: {avg:.2f}/3.0 "
+                  f"({'focused' if avg >= 2 else 'not focused'}) --\n")
 
         time.sleep(delay)
 
@@ -297,15 +293,15 @@ def predict_live(csv_path: str, model_path: str, delay: float = 1.0):
     print(f"{'='*60}")
     for s, lbl in SCORE_LABELS.items():
         pct = (arr == s).mean() * 100
-        bar = "█" * int(pct / 5)
+        bar = "#" * int(pct / 5)
         print(f"  [{s}] {lbl:<22}  {pct:5.1f}%  {bar}")
     print(f"\n  Mean focus score : {arr.mean():.2f} / 3.0")
     print(f"{'='*60}\n")
 
 
-# ──────────────────────────────────────────────
+# ------------------------------------------------------------
 #  ENTRY POINT
-# ──────────────────────────────────────────────
+# ------------------------------------------------------------
 
 def parse_args():
     parser = argparse.ArgumentParser(

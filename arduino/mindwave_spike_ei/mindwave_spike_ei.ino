@@ -1,46 +1,43 @@
-// Final version: 2026-03-23
-// Dates are Mia's local time (US Eastern), from the phase 1 chat history.
-// HC-05 wiring comment changed from 3.3V to 5V on 2026-12-09.
 /*
- * ═══════════════════════════════════════════════════════════════════
- * MindWave Mobile 2 → HC-05 → Arduino Nano 33 BLE Sense Rev2
+ * ------------------------------------------------------------
+ * MindWave Mobile 2 -> HC-05 -> Arduino Nano 33 BLE Sense Rev2
  * Edge Impulse Data Collection + SPIKE Prime BLE Broadcast
- * ═══════════════════════════════════════════════════════════════════
+ * ------------------------------------------------------------
  *
  * BLE broadcast: 2 values on channel 2
- *   data[0] = attention  × 100  (int16)  → SPIKE divides by 100.0
- *   data[1] = blink count       (int16)  → raw, resets each second
+ *   data[0] = attention  x 100  (int16)  -> SPIKE divides by 100.0
+ *   data[1] = blink count       (int16)  -> raw, resets each second
  *
- * ARCHITECTURE — 4 RTOS threads:
- *   loop()            — ThinkGear parser + CSV output
- *   ble_thread        — Mbed BLE stack events
- *   broadcast_thread  — BLE advertisement swap
- *   blink_thread      — Raw EEG spike detection at 512 Hz
+ * ARCHITECTURE - 4 RTOS threads:
+ *   loop()            - ThinkGear parser + CSV output
+ *   ble_thread        - Mbed BLE stack events
+ *   broadcast_thread  - BLE advertisement swap
+ *   blink_thread      - Raw EEG spike detection at 512 Hz
  *
- * ── Wiring ────────────────────────────────────────────────────────
- *  HC-05 VCC  → Nano 5V   (Nano on USB power; 3.3V caused dropouts)
- *  HC-05 GND  → Nano GND
- *  HC-05 TX   → Nano pin 0 (RX1)
- *  HC-05 RX   → Nano pin 1 (TX1)  [optional]
+ * -- Wiring ------------------------------------------------------------
+ *  HC-05 VCC  -> Nano 5V   (Nano on USB power; 3.3V caused dropouts)
+ *  HC-05 GND  -> Nano GND
+ *  HC-05 TX   -> Nano pin 0 (RX1)
+ *  HC-05 RX   -> Nano pin 1 (TX1)  [optional]
  *
- * ── CSV output (13 columns) ───────────────────────────────────────
+ * -- CSV output (13 columns) ------------------------------------------------------------
  *  timestamp_ms, delta, theta, lo-alpha, hi-alpha, lo-beta, hi-beta,
  *  lo-gamma, mid-gamma, attention, meditation, signal, blink
  *
- * ── Edge Impulse axes (skip col 1 timestamp) ─────────────────────
+ * -- Edge Impulse axes (skip col 1 timestamp) ------------------------------------------------------------
  *  delta,theta,lo-alpha,hi-alpha,lo-beta,hi-beta,lo-gamma,mid-gamma,attention,meditation,signal,blink
  *  Frequency: 1 Hz
  *
- * ── Serial baud: 115200 ──────────────────────────────────────────
+ * -- Serial baud: 115200 ------------------------------------------------------------
  *  edge-impulse-data-forwarder --baud-rate 115200
  *  python record_eeg.py --port COM8 --label focused --baud 115200
  *
- * ── Serial commands ───────────────────────────────────────────────
- *  'c' — toggle CSV mode         (default: ON)
- *  'd' — toggle debug mode       (default: OFF)
- *  'r' — reset timestamp to 0
- *  'b' — toggle BLE broadcast    (default: ON)
- *  't' — print peak raw EEG value (blink threshold tuning)
+ * -- Serial commands ------------------------------------------------------------
+ *  'c' - toggle CSV mode         (default: ON)
+ *  'd' - toggle debug mode       (default: OFF)
+ *  'r' - reset timestamp to 0
+ *  'b' - toggle BLE broadcast    (default: ON)
+ *  't' - print peak raw EEG value (blink threshold tuning)
  */
 
 #include <mbed.h>
@@ -48,19 +45,19 @@
 using namespace ble;
 using events::EventQueue;
 
-// ── Serial ports ──────────────────────────────────────────────────
+// Serial ports
 #define MW_SERIAL  Serial1
 #define MW_BAUD    57600
 #define USB_BAUD   115200
 
-// ── ThinkGear ─────────────────────────────────────────────────────
+// ThinkGear
 #define GOOD_SIGNAL_THRESHOLD  10
 
-// ── Blink detection ───────────────────────────────────────────────
+// Blink detection
 #define BLINK_THRESHOLD   500
 #define BLINK_REFRACTORY  100
 
-// ── Raw EEG ring buffer ───────────────────────────────────────────
+// Raw EEG ring buffer
 #define RAW_BUF_SIZE  256
 #define RAW_BUF_MASK  (RAW_BUF_SIZE - 1)
 
@@ -79,7 +76,7 @@ static inline bool rawPop(int16_t& out) {
     return true;
 }
 
-// ── Pybricks BLE protocol ─────────────────────────────────────────
+// Pybricks BLE protocol
 // 2 int16 values: attention + blink
 // Payload structure (11 bytes):
 //   [0x09][0xFF][CID_LO][CID_HI][CH]
@@ -91,7 +88,7 @@ static inline bool rawPop(int16_t& out) {
 #define HDR_INT16    0x62
 #define PAYLOAD_SIZE 11
 
-// ── EEG state ─────────────────────────────────────────────────────
+// EEG state
 int      signalQuality   = 200;
 int      attentionLevel  = 0;
 int      meditationLevel = 0;
@@ -107,20 +104,20 @@ uint32_t bandMidGamma = 0;
 
 volatile bool bandDataReady = false;
 
-// ── Blink state ───────────────────────────────────────────────────
+// Blink state
 volatile int     blinkCount    = 0;
 volatile int     blinkCountOut = 0;
 volatile int16_t peakRawAbs    = 0;
 
-// ── Timestamp ─────────────────────────────────────────────────────
+// Timestamp
 unsigned long timestampOffset = 0;
 
-// ── Mode flags ────────────────────────────────────────────────────
+// Mode flags
 bool csvMode   = true;
 bool debugMode = false;
 bool bleEnabled= true;
 
-// ── Session counters ──────────────────────────────────────────────
+// Session counters
 int           lastSignal    = -1;
 unsigned long lastHeartbeat = 0;
 unsigned long lastPacket    = 0;
@@ -128,22 +125,22 @@ bool          streaming     = false;
 int           samplesLogged = 0;
 int           samplesSkipped= 0;
 
-// ── ThinkGear parser ──────────────────────────────────────────────
+// ThinkGear parser
 uint8_t parserState = 0;
 uint8_t payloadBuf[256];
 uint8_t payloadLen  = 0;
 uint8_t payloadIdx  = 0;
 uint8_t checksum    = 0;
 
-// ── Mbed BLE ──────────────────────────────────────────────────────
+// Mbed BLE
 static BLE&       ble_instance = BLE::Instance();
 static EventQueue ble_queue;
 static EventQueue broadcast_queue;
 static bool       ble_ready = false;
 
-// ─────────────────────────────────────────────────────────────────
-// Build Pybricks BLE payload — 2 int16 values: attention + blink
-// ─────────────────────────────────────────────────────────────────
+// ------------------------------------------------------------
+// Build Pybricks BLE payload - 2 int16 values: attention + blink
+// ------------------------------------------------------------
 static void fillPayload(uint8_t* buf, int16_t attention, int16_t blink) {
     buf[0]  = 0x09;          // length: 9 bytes follow
     buf[1]  = 0xFF;          // AD type: Manufacturer Specific Data
@@ -151,12 +148,12 @@ static void fillPayload(uint8_t* buf, int16_t attention, int16_t blink) {
     buf[3]  = LEGO_CID_HI;
     buf[4]  = CH;
 
-    // attention × 100 (int16 little-endian) — SPIKE divides by 100.0
+    // attention x 100 (int16 little-endian) - SPIKE divides by 100.0
     buf[5]  = HDR_INT16;
     buf[6]  = (uint8_t)(attention  & 0xFF);
     buf[7]  = (uint8_t)((attention  >> 8) & 0xFF);
 
-    // blink count (int16 little-endian) — raw, no scaling
+    // blink count (int16 little-endian) - raw, no scaling
     buf[8]  = HDR_INT16;
     buf[9]  = (uint8_t)(blink & 0xFF);
     buf[10] = (uint8_t)((blink >> 8) & 0xFF);
@@ -178,7 +175,7 @@ static void broadcastEEG(int attention, int blink) {
     broadcast_queue.call(doBroadcast, attention, blink);
 }
 
-// ── Mbed BLE callbacks ────────────────────────────────────────────
+// Mbed BLE callbacks
 static void processBLEEvents() { ble_instance.processEvents(); }
 static void onBLEEventsToProcess(BLE::OnEventsToProcessCallbackContext*) {
     ble_queue.call(processBLEEvents);
@@ -196,13 +193,13 @@ static void onBLEInitComplete(BLE::InitializationCompleteCallbackContext* ctx) {
     gap.setAdvertisingPayload(LEGACY_ADVERTISING_HANDLE, mbed::make_Span(zero, PAYLOAD_SIZE));
     gap.startAdvertising(LEGACY_ADVERTISING_HANDLE);
     ble_ready = true;
-    Serial.println("[BLE] Ready — broadcasting attention + blink on CH2");
+    Serial.println("[BLE] Ready - broadcasting attention + blink on CH2");
 }
 
 static void bleThread()       { ble_queue.dispatch_forever();       }
 static void broadcastThread() { broadcast_queue.dispatch_forever(); }
 
-// ── Blink detection thread ────────────────────────────────────────
+// Blink detection thread
 static int blinkRefractorySamples = 0;
 static void blinkDetectionThread() {
     while (true) {
@@ -222,7 +219,7 @@ static void blinkDetectionThread() {
     }
 }
 
-// ─────────────────────────────────────────────────────────────────
+// ------------------------------------------------------------
 void setup() {
     Serial.begin(USB_BAUD);
     while (!Serial);
@@ -245,19 +242,19 @@ void setup() {
     static rtos::Thread blink_t;
     blink_t.start(blinkDetectionThread);
 
-    Serial.println("─────────────────────────────────────────");
+    Serial.println("------------------------------------------------------------");
     Serial.println("MindWave + SPIKE Prime EEG collector");
     Serial.println("BLE CH2: attention + blink only");
     Serial.println("CSV: 13 cols  Baud: 115200");
     Serial.print(  "Blink threshold: "); Serial.println(BLINK_THRESHOLD);
     Serial.println("Commands: 'c' CSV  'd' debug  'r' reset  'b' BLE  't' peak");
-    Serial.println("─────────────────────────────────────────");
+    Serial.println("------------------------------------------------------------");
 }
 
-// ─────────────────────────────────────────────────────────────────
+// ------------------------------------------------------------
 void loop() {
 
-    // ── Serial commands ───────────────────────────────────────────
+    // Serial commands
     if (Serial.available()) {
         char cmd = Serial.read();
         if (cmd == 'c') { csvMode = !csvMode; Serial.print("[MODE] CSV="); Serial.println(csvMode ? "ON" : "OFF"); }
@@ -267,14 +264,14 @@ void loop() {
         if (cmd == 't') { Serial.print("[TUNE] Peak raw EEG: "); Serial.print(peakRawAbs); Serial.print("  Threshold: "); Serial.println(BLINK_THRESHOLD); }
     }
 
-    // ── Drain HC-05 into ThinkGear parser ────────────────────────
+    // Drain HC-05 into ThinkGear parser
     while (MW_SERIAL.available()) {
         parseThinkGear(MW_SERIAL.read());
         lastPacket = millis();
         if (!streaming) { streaming = true; Serial.println("[INFO] Stream detected"); setLED(false, true, false); }
     }
 
-    // ── Process new band packet ───────────────────────────────────
+    // Process new band packet
     if (bandDataReady) {
         bandDataReady = false;
 
@@ -323,7 +320,7 @@ void loop() {
         }
     }
 
-    // ── Heartbeat ─────────────────────────────────────────────────
+    // Heartbeat
     if (!csvMode && millis() - lastHeartbeat > 5000) {
         lastHeartbeat = millis();
         bool active = streaming && (millis() - lastPacket < 5000);
@@ -337,9 +334,9 @@ void loop() {
     if (abs(signalQuality - lastSignal) >= 5) { lastSignal = signalQuality; updateLED(); }
 }
 
-// ═════════════════════════════════════════════════════════════════
+// ------------------------------------------------------------
 // ThinkGear UART parser
-// ═════════════════════════════════════════════════════════════════
+// ------------------------------------------------------------
 void parseThinkGear(uint8_t b) {
     switch (parserState) {
         case 0: if (b == 0xAA) parserState = 1; break;

@@ -118,9 +118,7 @@ python ml/eeg_dashboard.py recordings/focused_20260321_120000.csv
 
 Close the Arduino Serial Monitor before recording; only one program can hold the port. TensorFlow is needed only for `eeg_train_compare.py`.
 
-On Windows, run the training scripts with `python -X utf8 ...` (or set `PYTHONIOENCODING=utf-8`). They print arrow and box characters that the default Windows console encoding cannot show, and they stop with a `UnicodeEncodeError` otherwise.
-
-Recordings and trained models are git-ignored. Phase 1 used 11 recordings (1,153 rows, 848 after cleaning). They were never committed to a repo and should still be on Mia's computer.
+Recordings and trained models are git-ignored. Phase 1 used 11 recordings (1,153 rows, 848 after cleaning); they were never committed.
 
 ## Source
 

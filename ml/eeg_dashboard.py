@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# Final version: 2026-03-22
-# Dates are Mia's local time (US Eastern), from the phase 1 chat history.
 """
 eeg_dashboard.py
 ----------------
@@ -23,16 +21,14 @@ import json
 import pickle
 import argparse
 import threading
-import warnings
 import numpy as np
 import pandas as pd
 from flask import Flask, Response, render_template_string, jsonify
 
-warnings.filterwarnings("ignore")
 
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
 #  CONFIG
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
 MODEL_PATH   = "eeg_focus_model.pkl"
 DEFAULT_DELAY = 1.0   # seconds between rows (set to match headset rate)
 
@@ -45,9 +41,9 @@ SCORE_LABELS = {
 DROP_COLS = {"timestamp_ms","signal","blink","label","score",
              "source_file","attention","meditation"}
 
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
 # Feature engineering (must match training)
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
 def engineer_features(df):
     eps = 1e-10
     if "lo-alpha" in df.columns:
@@ -80,9 +76,9 @@ def engineer_features(df):
             df[f"{col}_zscore"] = (df[col] - mu) / std
     return df
 
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
 # Global state shared between streamer & Flask
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
 state = {
     "rows":       [],   # list of {t, score, label, conf, attention, meditation}
     "done":       False,
@@ -91,9 +87,9 @@ state = {
 }
 app = Flask(__name__)
 
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
 # Background thread: process CSV row by row
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
 def stream_predictions(csv_path, model_path, delay):
     with open(model_path, "rb") as f:
         bundle = pickle.load(f)
@@ -140,9 +136,9 @@ def stream_predictions(csv_path, model_path, delay):
 
     state["done"] = True
 
-# ─────────────────────────────────────────────
-# SSE endpoint — pushes new rows to browser
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
+# SSE endpoint - pushes new rows to browser
+# ------------------------------------------------------------
 @app.route("/stream")
 def stream():
     def event_gen():
@@ -164,9 +160,9 @@ def status():
     return jsonify({"total": state["total"], "current": state["current"],
                  "done": state["done"]})
 
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
 # Main HTML page
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
 HTML = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -203,7 +199,7 @@ HTML = r"""<!DOCTYPE html>
       repeating-linear-gradient(90deg, transparent, transparent 39px, #1a254008 40px);
   }
 
-  /* ── Header ── */
+  /* Header */
   header {
     display: flex; align-items: center; justify-content: space-between;
     margin-bottom: 28px; padding-bottom: 16px;
@@ -240,7 +236,7 @@ HTML = r"""<!DOCTYPE html>
   @keyframes blink { 50% { opacity: 0.4; } }
   .status-pill.done { animation: none; border-color: var(--dim); color: var(--dim); }
 
-  /* ── Score ring ── */
+  /* Score ring */
   .top-grid {
     display: grid;
     grid-template-columns: 280px 1fr;
@@ -302,7 +298,7 @@ HTML = r"""<!DOCTYPE html>
     transition: width 0.8s cubic-bezier(.4,0,.2,1), background 0.6s;
   }
 
-  /* ── Line chart ── */
+  /* Line chart */
   .chart-card {
     background: var(--panel);
     border: 1px solid var(--border);
@@ -316,7 +312,7 @@ HTML = r"""<!DOCTYPE html>
   }
   canvas { width: 100% !important; }
 
-  /* ── Bottom grid ── */
+  /* Bottom grid */
   .bottom-grid {
     display: grid;
     grid-template-columns: 1fr 1fr 1fr;
@@ -340,7 +336,7 @@ HTML = r"""<!DOCTYPE html>
   }
   .big-unit { font-size: 0.9rem; color: var(--dim); margin-left: 4px; }
 
-  /* ── Distribution bars ── */
+  /* Distribution bars */
   .dist-rows { display: flex; flex-direction: column; gap: 10px; }
   .dist-row  { display: flex; align-items: center; gap: 10px; }
   .dist-lbl  { font-size: 0.75rem; letter-spacing: 1px; width: 88px; color: var(--dim); }
@@ -354,7 +350,7 @@ HTML = r"""<!DOCTYPE html>
   .dist-pct { font-size: 0.75rem; width: 36px; text-align: right;
               font-family: 'Share Tech Mono', monospace; }
 
-  /* ── Log ── */
+  /* Log */
   .log-card {
     background: var(--panel);
     border: 1px solid var(--border);
@@ -496,7 +492,7 @@ const COLORS = ['#3b82f6','#ef4444','#f59e0b','#22c55e'];
 const LABELS = ['Relaxed','Distracted','Focused+Noise','Focused'];
 const RING_CIRC = 2 * Math.PI * 65;   // 408.4
 
-// ── Line chart ────────────────────────────────
+// Line chart
 const ctx = document.getElementById('lineChart').getContext('2d');
 const chart = new Chart(ctx, {
   type: 'line',
@@ -545,7 +541,7 @@ const chart = new Chart(ctx, {
   }
 });
 
-// ── State ─────────────────────────────────────
+// State
 const scores  = [];
 const palette = ['#3b82f6','#ef4444','#f59e0b','#22c55e'];
 let   counts  = [0,0,0,0];
@@ -553,7 +549,7 @@ let   counts  = [0,0,0,0];
 function colorFor(s) { return palette[s]; }
 function glowFor(s)  { return [`0 0 18px ${palette[s]}80`,'0 0 18px #3b82f680','0 0 18px #ef444480','0 0 18px #f59e0b80','0 0 18px #22c55e80'][s]; }
 
-// ── Update UI ─────────────────────────────────
+// Update UI
 function update(d) {
   if (d.done) {
     document.getElementById('statusPill').textContent = '● DONE';
@@ -627,7 +623,7 @@ function update(d) {
   if (log.children.length > 100) log.lastChild.remove();
 }
 
-// ── SSE connection ────────────────────────────
+// SSE connection
 const es = new EventSource('/stream');
 es.onmessage = e => {
   const d = JSON.parse(e.data);
@@ -646,14 +642,14 @@ es.onerror = () => {
 def index():
     return render_template_string(HTML)
 
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
 #  Fix import
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
 
 
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
 #  Entry point
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
 def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("input_csv")
@@ -678,7 +674,7 @@ if __name__ == "__main__":
 
     print(f"\n{'='*52}")
     print(f"  EEG Focus Dashboard")
-    print(f"  Open in browser →  http://localhost:{args.port}")
+    print(f"  Open in browser ->  http://localhost:{args.port}")
     print(f"  CSV   : {args.input_csv}")
     print(f"  Model : {args.model}")
     print(f"  Delay : {args.delay}s per row")

@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-# Final version: 2026-03-27
-# Dates are Mia's local time (US Eastern), from the phase 1 chat history.
 """
 eeg_train_compare.py
 --------------------
 Train and compare TWO approaches on the same EEG data:
 
-  A) scikit-learn  — Gradient Boosting (current best for small datasets)
-  B) TensorFlow    — Dense neural network (scales better with more data)
+  A) scikit-learn  - Gradient Boosting (current best for small datasets)
+  B) TensorFlow    - Dense neural network (scales better with more data)
 
 Prints a head-to-head comparison and saves both models.
 Automatically recommends the better one for your current dataset size.
@@ -21,31 +19,29 @@ Usage:
 import sys
 import os
 import glob
-import warnings
 import pickle
 import numpy as np
 import pandas as pd
 
-# ── scikit-learn ──────────────────────────────
-from sklearn.pipeline        import Pipeline
-from sklearn.preprocessing   import StandardScaler, LabelEncoder
-from sklearn.impute          import SimpleImputer
+# scikit-learn
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler, LabelEncoder
+from sklearn.impute import SimpleImputer
 from sklearn.model_selection import (StratifiedKFold, cross_val_score,
                                      train_test_split)
-from sklearn.ensemble        import GradientBoostingClassifier
-from sklearn.metrics         import classification_report, confusion_matrix
+from sklearn.ensemble import GradientBoostingClassifier
+from sklearn.metrics import classification_report, confusion_matrix
 
-# ── TensorFlow ────────────────────────────────
+# TensorFlow
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"   # silence TF startup noise
 import tensorflow as tf
 from tensorflow import keras
 from tensorflow.keras import layers, callbacks, regularizers
 
-warnings.filterwarnings("ignore")
 
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
 #  CONFIG
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
 
 DATA_DIR     = "."
 SKL_OUTPUT   = "eeg_focus_model.pkl"       # scikit-learn model
@@ -65,7 +61,7 @@ BLINK_MAX  = 2
 MAX_SIGNAL = 0
 TEST_SIZE  = 0.2
 CV_FOLDS   = 5
-RANDOM_STATE = 42
+RANDOM_STATE = 7
 
 # TF training config
 TF_EPOCHS      = 150
@@ -75,10 +71,10 @@ TF_PATIENCE    = 20       # early stopping patience
 DROP_COLS = {"timestamp_ms","signal","blink","label","score",
              "source_file","attention","meditation"}
 
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
 #  SHARED: load, clean, engineer features
 #  (identical to eeg_focus_scorer.py)
-# ─────────────────────────────────────────────
+# ------------------------------------------------------------
 
 def label_from_filename(fname):
     base = os.path.basename(fname).lower()
@@ -160,14 +156,14 @@ def get_X_y(df):
     return X, y, feature_cols
 
 
-# ═════════════════════════════════════════════
-#  MODEL A — scikit-learn Gradient Boosting
-# ═════════════════════════════════════════════
+# ------------------------------------------------------------
+#  MODEL A - scikit-learn Gradient Boosting
+# ------------------------------------------------------------
 
 def train_sklearn(X_train, y_train, X_test, y_test, feature_cols):
-    print(f"\n{'─'*56}")
-    print(f"  MODEL A — scikit-learn Gradient Boosting")
-    print(f"{'─'*56}")
+    print(f"\n{'-'*56}")
+    print(f"  MODEL A - scikit-learn Gradient Boosting")
+    print(f"{'-'*56}")
 
     pipe = Pipeline([
         ("imputer", SimpleImputer(strategy="mean")),
@@ -181,7 +177,7 @@ def train_sklearn(X_train, y_train, X_test, y_test, feature_cols):
     cv   = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True,
                             random_state=RANDOM_STATE)
     accs = cross_val_score(pipe, X_train, y_train, cv=cv, scoring="accuracy")
-    print(f"  CV accuracy : {accs.mean():.3f} ± {accs.std():.3f}")
+    print(f"  CV accuracy : {accs.mean():.3f} +/- {accs.std():.3f}")
 
     # Final fit
     pipe.fit(X_train, y_train)
@@ -201,9 +197,9 @@ def train_sklearn(X_train, y_train, X_test, y_test, feature_cols):
     return pipe, test_acc
 
 
-# ═════════════════════════════════════════════
-#  MODEL B — TensorFlow Dense Neural Network
-# ═════════════════════════════════════════════
+# ------------------------------------------------------------
+#  MODEL B - TensorFlow Dense Neural Network
+# ------------------------------------------------------------
 
 def build_nn(n_features: int, n_classes: int, n_samples: int) -> keras.Model:
     """
@@ -225,8 +221,8 @@ def build_nn(n_features: int, n_classes: int, n_samples: int) -> keras.Model:
 
     print(f"\n  Architecture: input({n_features})", end="")
     for u in units:
-        print(f" → Dense({u})", end="")
-    print(f" → output({n_classes})")
+        print(f" -> Dense({u})", end="")
+    print(f" -> output({n_classes})")
     print(f"  Dropout rate : {dropout}")
 
     inputs = keras.Input(shape=(n_features,), name="eeg_features")
@@ -255,9 +251,9 @@ def build_nn(n_features: int, n_classes: int, n_samples: int) -> keras.Model:
 
 
 def train_tensorflow(X_train, y_train, X_test, y_test, n_samples):
-    print(f"\n{'─'*56}")
-    print(f"  MODEL B — TensorFlow Neural Network")
-    print(f"{'─'*56}")
+    print(f"\n{'-'*56}")
+    print(f"  MODEL B - TensorFlow Neural Network")
+    print(f"{'-'*56}")
 
     n_features = X_train.shape[1]
     n_classes  = len(np.unique(y_train))
@@ -293,7 +289,7 @@ def train_tensorflow(X_train, y_train, X_test, y_test, n_samples):
 
     # Train
     print(f"\n  Training (max {TF_EPOCHS} epochs, "
-          f"early stopping patience={TF_PATIENCE}) …")
+          f"early stopping patience={TF_PATIENCE}) ...")
     history = model.fit(
         X_tr, y_train,
         validation_split=0.15,
@@ -326,9 +322,9 @@ def train_tensorflow(X_train, y_train, X_test, y_test, n_samples):
     return model, scaler, imp, test_acc, y_pred
 
 
-# ═════════════════════════════════════════════
+# ------------------------------------------------------------
 #  SAVE MODELS
-# ═════════════════════════════════════════════
+# ------------------------------------------------------------
 
 def save_sklearn(pipe, feature_cols, path):
     bundle = {
@@ -339,7 +335,7 @@ def save_sklearn(pipe, feature_cols, path):
     }
     with open(path, "wb") as f:
         pickle.dump(bundle, f)
-    print(f"  → scikit-learn model : {path}  "
+    print(f"  -> scikit-learn model : {path}  "
           f"({os.path.getsize(path)/1024:.0f} KB)")
 
 
@@ -347,7 +343,7 @@ def save_tensorflow(model, scaler, imputer, feature_cols, tf_path, tflite_path):
     # Native Keras format
     keras_path = tf_path + ".keras"
     model.save(keras_path)
-    print(f"  → Keras model        : {keras_path}")
+    print(f"  -> Keras model        : {keras_path}")
 
     # TFLite via export (TF 2.21 compatible)
     export_dir = tf_path + "_export"
@@ -358,7 +354,7 @@ def save_tensorflow(model, scaler, imputer, feature_cols, tf_path, tflite_path):
     with open(tflite_path, "wb") as f:
         f.write(tflite_model)
     size_kb = os.path.getsize(tflite_path) / 1024
-    print(f"  → TFLite model       : {tflite_path}  ({size_kb:.0f} KB)")
+    print(f"  -> TFLite model       : {tflite_path}  ({size_kb:.0f} KB)")
 
     # Save scaler params alongside
     scaler_path = tflite_path.replace(".tflite", "_scaler.pkl")
@@ -366,12 +362,12 @@ def save_tensorflow(model, scaler, imputer, feature_cols, tf_path, tflite_path):
         pickle.dump({"scaler": scaler, "imputer": imputer,
                      "feature_cols": feature_cols,
                      "score_labels": SCORE_LABELS}, f)
-    print(f"  → TFLite scaler      : {scaler_path}")
+    print(f"  -> TFLite scaler      : {scaler_path}")
 
 
-# ═════════════════════════════════════════════
+# ------------------------------------------------------------
 #  HEAD-TO-HEAD COMPARISON
-# ═════════════════════════════════════════════
+# ------------------------------------------------------------
 
 def print_comparison(skl_acc, tf_acc, n_samples,
                      y_test, skl_pred, tf_pred):
@@ -381,8 +377,8 @@ def print_comparison(skl_acc, tf_acc, n_samples,
     print(f"\n  Dataset size : {n_samples} samples")
     print(f"\n  {'Model':<30} {'Test Acc':>10}  {'Winner'}")
     print(f"  {'-'*50}")
-    skl_w = "  ★" if skl_acc >= tf_acc else ""
-    tf_w  = "  ★" if tf_acc  >  skl_acc else ""
+    skl_w = "  *" if skl_acc >= tf_acc else ""
+    tf_w  = "  *" if tf_acc  >  skl_acc else ""
     print(f"  {'scikit-learn (Gradient Boost)':<30} {skl_acc:>10.3f}{skl_w}")
     print(f"  {'TensorFlow (Neural Network)':<30} {tf_acc:>10.3f}{tf_w}")
 
@@ -390,24 +386,24 @@ def print_comparison(skl_acc, tf_acc, n_samples,
 
     print(f"\n  Recommendation:")
     if n_samples < 500:
-        print(f"  → Use scikit-learn. With only {n_samples} samples,")
+        print(f"  -> Use scikit-learn. With only {n_samples} samples,")
         print(f"    the neural network does not have enough data to")
         print(f"    learn reliably. Collect 500+ samples to see TF improve.")
     elif n_samples < 2000:
         if skl_acc >= tf_acc:
-            print(f"  → scikit-learn still leads by {diff:.3f}.")
-            print(f"    Keep collecting data — TF typically overtakes")
-            print(f"    sklearn around 2,000–5,000 samples.")
+            print(f"  -> scikit-learn still leads by {diff:.3f}.")
+            print(f"    Keep collecting data - TF typically overtakes")
+            print(f"    sklearn around 2,000-5,000 samples.")
         else:
-            print(f"  → TensorFlow is pulling ahead by {diff:.3f}.")
+            print(f"  -> TensorFlow is pulling ahead by {diff:.3f}.")
             print(f"    Your dataset is growing into the neural network's")
             print(f"    sweet spot. Keep collecting more data.")
     else:
         if tf_acc >= skl_acc:
-            print(f"  → Use TensorFlow. With {n_samples} samples the neural")
+            print(f"  -> Use TensorFlow. With {n_samples} samples the neural")
             print(f"    network is now the stronger choice.")
         else:
-            print(f"  → scikit-learn still competitive. Consider a deeper")
+            print(f"  -> scikit-learn still competitive. Consider a deeper")
             print(f"    network or more data augmentation.")
 
     # Per-class breakdown
@@ -420,44 +416,44 @@ def print_comparison(skl_acc, tf_acc, n_samples,
         mask    = y_test == c
         skl_c   = (skl_pred[mask] == c).mean() if mask.any() else 0
         tf_c    = (tf_pred[mask]  == c).mean() if mask.any() else 0
-        winner  = "← skl" if skl_c > tf_c else ("← tf" if tf_c > skl_c else "tie")
+        winner  = "<- skl" if skl_c > tf_c else ("<- tf" if tf_c > skl_c else "tie")
         print(f"  {SCORE_LABELS[c]:<22} {skl_c:>8.3f}  {tf_c:>8.3f}  {winner}")
 
     print(f"\n  Saved models:")
-    print(f"  eeg_focus_model.pkl        ← use with eeg_predict.py")
-    print(f"  eeg_focus_model_tf/        ← TensorFlow SavedModel")
-    print(f"  eeg_focus_model.tflite     ← Arduino / mobile")
+    print(f"  eeg_focus_model.pkl        <- use with eeg_predict.py")
+    print(f"  eeg_focus_model_tf/        <- TensorFlow SavedModel")
+    print(f"  eeg_focus_model.tflite     <- Arduino / mobile")
     print(f"{'='*56}\n")
 
 
-# ═════════════════════════════════════════════
+# ------------------------------------------------------------
 #  MAIN
-# ═════════════════════════════════════════════
+# ------------------------------------------------------------
 
 def main(sources):
     print(f"\n{'='*56}")
-    print(f"  EEG Focus — sklearn vs TensorFlow Comparison")
+    print(f"  EEG Focus - sklearn vs TensorFlow Comparison")
     print(f"{'='*56}\n")
 
-    # ── Load & prepare ───────────────────────
-    print("[1/4] Loading files …")
+    # Load & prepare
+    print("[1/4] Loading files ...")
     df = load_all_files(sources)
 
-    print(f"\n[2/4] Cleaning & engineering features …")
+    print(f"\n[2/4] Cleaning & engineering features ...")
     df = clean(df)
     df = engineer_features(df)
 
     X, y, feature_cols = get_X_y(df)
     n_samples = len(X)
-    print(f"  → {n_samples} samples, {len(feature_cols)} features, "
+    print(f"  -> {n_samples} samples, {len(feature_cols)} features, "
           f"{len(np.unique(y))} classes")
 
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=TEST_SIZE, stratify=y, random_state=RANDOM_STATE
     )
 
-    # ── Train both models ────────────────────
-    print(f"\n[3/4] Training models …")
+    # Train both models
+    print(f"\n[3/4] Training models ...")
     skl_pipe, skl_acc         = train_sklearn(X_train, y_train,
                                                X_test,  y_test, feature_cols)
     tf_model, tf_scaler, tf_imp, tf_acc, tf_pred = \
@@ -465,20 +461,20 @@ def main(sources):
 
     skl_pred = skl_pipe.predict(X_test)
 
-    # ── Save ────────────────────────────────
-    print(f"\n[4/4] Saving models …")
+    # Save
+    print(f"\n[4/4] Saving models ...")
     save_sklearn(skl_pipe, feature_cols, SKL_OUTPUT)
     save_tensorflow(tf_model, tf_scaler, tf_imp,
                     feature_cols, TF_OUTPUT, TF_LITE_OUT)
 
-    # ── Compare ─────────────────────────────
+    # Compare
     print_comparison(skl_acc, tf_acc, n_samples,
                      y_test, skl_pred, tf_pred)
 
 
-# ──────────────────────────────────────────────
+# ------------------------------------------------------------
 #  ENTRY POINT
-# ──────────────────────────────────────────────
+# ------------------------------------------------------------
 
 if __name__ == "__main__":
     sources = sys.argv[1:] if len(sys.argv) > 1 else [DATA_DIR]

@@ -1,5 +1,3 @@
-# Final version: 2026-03-20
-# Dates are Mia's local time (US Eastern), from the phase 1 chat history.
 # Default baud changed to 115200 on 2026-12-09.
 """
 MindWave Edge Impulse CSV recorder
@@ -61,19 +59,19 @@ def main():
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     filename  = os.path.join(args.output, f"{args.label}_{timestamp}.csv")
 
-    print(f"─────────────────────────────────────────")
+    print(f"------------------------------------------------------------")
     print(f"MindWave EEG recorder")
     print(f"Port:     {args.port}")
     print(f"Label:    {args.label}")
     print(f"Duration: {args.duration}s")
     print(f"Output:   {filename}")
-    print(f"─────────────────────────────────────────")
+    print(f"------------------------------------------------------------")
     print("Connecting to Arduino...")
 
     try:
         ser = serial.Serial(args.port, args.baud, timeout=2)
         time.sleep(2)
-        print("Connected — waiting for EEG stream...\n")
+        print("Connected - waiting for EEG stream...\n")
     except serial.SerialException as e:
         print(f"Error: could not open {args.port}: {e}")
         return
@@ -109,7 +107,7 @@ def main():
                 # Start timer on first valid sample
                 if start_time is None:
                     start_time = time.time()
-                    print(f"Stream active — recording '{args.label}' for {args.duration}s")
+                    print(f"Stream active - recording '{args.label}' for {args.duration}s")
                     print(f"Press Ctrl+C to stop early\n")
 
                 elapsed = time.time() - start_time
@@ -138,12 +136,12 @@ def main():
             ser.close()
 
     duration_actual = int(time.time() - start_time) if start_time else 0
-    print(f"\n─────────────────────────────────────────")
+    print(f"\n------------------------------------------------------------")
     print(f"Recording complete")
     print(f"Samples logged : {samples}")
     print(f"Duration       : {duration_actual}s")
     print(f"Saved to       : {filename}")
-    print(f"─────────────────────────────────────────")
+    print(f"------------------------------------------------------------")
     print(f"\nTo open in Excel: double-click {filename}")
     print(f"To upload to Edge Impulse: use columns 2-13 (skip timestamp_ms)")
 
