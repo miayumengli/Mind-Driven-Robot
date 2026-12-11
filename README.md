@@ -122,4 +122,4 @@ Recordings and trained models are git-ignored. Phase 1 used 11 recordings (1,153
 
 ## Source
 
-These are the final versions from phase 1 (Arduino and robot code March 23, training March 27, 2026). The earlier EDF/MNE preprocessing path and the first two-class pipeline were dropped during phase 1 and are not included. The full development history, including earlier sketches, the data-collection and model-training scripts, and the chat transcripts, is in a separate repo.
+These are the final versions from phase 1 (Arduino and robot code March 23, training March 27, 2026). The earlier EDF/MNE preprocessing path and the first two-class pipeline were dropped during phase 1 and are not included. The full development history, including earlier sketches and the data-collection and model-training scripts, is in a separate repo.
